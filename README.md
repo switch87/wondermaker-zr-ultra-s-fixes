@@ -171,6 +171,7 @@ same lines:
 | 26 insert keeps the tool | 03, 07, 09, 11, 12 |
 | 28 purge | 03, 07, 09, 11, 12 |
 | 29 chamber light power device | 07 |
+| 31 bed lower at print end | 14 |
 
 The files in [`config/`](config/) are the vendor files with all patches applied. Use them to
 read the result or to compare with your files. Don't copy `printer.cfg` over yours: this copy
@@ -221,6 +222,7 @@ sudo systemctl restart klipper
 | 28 | [Purge beside the bed](#28-purge-beside-the-bed) | feature, for HelixScreen | `led_status.cfg` |
 | 29 | [Chamber light from Fluidd and OrcaSlicer](#29-chamber-light-from-fluidd-and-orcaslicer) | feature | `case_light.cfg`, `moonraker.conf` |
 | 30 | [Z stepper current 1.0 A against ZRU-C013](#30-z-stepper-current-10-a-against-zru-c013) | bug | `printer.cfg` |
+| 31 | [Bed down to Z 200 after a print](#31-bed-down-to-z-200-after-a-print) | comfort | `macros.cfg` |
 
 The gaps are fixes of version 1 that are now part of another one:
 
@@ -495,7 +497,8 @@ replace `;PRINT_END` with `PRINT_END`. Files sliced before still end without it 
 program isn't running.
 
 **Bed.** `PRINT_END` and `CANCEL_PRINT` lowered the bed only 10 mm. Now they lower it 50 mm, still
-capped at the bottom endstop (Z 300), which makes it easier to take the print out.
+capped at the bottom endstop (Z 300), which makes it easier to take the print out. Fix 31 lowers
+it further, to at least Z 200.
 
 ### 16 Calibration: leveling homes Z, Z offset with T0
 
@@ -769,6 +772,16 @@ Stock 1.1.13 runs the Z motor at 1.2 A; stock 1.0.71 used 1.0 A.
 **Fix.** `[tmc2209 stepper_z] run_current: 1.0`, as WonderMaker after-sales advised. Less
 current runs the driver and motor cooler. One ASA print with the 60 °C chamber finished without
 the error. Details in [issue #1](https://github.com/switch87/wondermaker-zr-ultra-s-fixes/issues/1).
+
+### 31 Bed down to Z 200 after a print
+
+**Problem.** After a low print, fix 14's 50 mm drop leaves the bed high up, close under the
+toolheads, and the print is hard to reach.
+
+**Fix.** `PRINT_END` and `CANCEL_PRINT` lower the bed 50 mm and at least to Z 200, never past the
+bottom endstop (Z 300). A tall print still goes 50 mm further down. The value is
+`variable_end_z: 200` in `[gcode_macro PRINT_END]` in `macros.cfg`; for one session:
+`SET_GCODE_VARIABLE MACRO=PRINT_END VARIABLE=end_z VALUE=250`.
 
 ## Findings that are not fixed here
 
