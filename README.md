@@ -766,10 +766,9 @@ Klipper. The light can be switched during a print.
 driver reports over-temperature, short-to-ground or a reset (`cs_actual` 0) 30 checks in a row.
 Stock 1.1.13 runs the Z motor at 1.2 A; stock 1.0.71 used 1.0 A.
 
-**Fix.** `[tmc2209 stepper_z] run_current: 1.0`, as WonderMaker after-sales advised. Less current runs the driver and
-motor cooler. One ASA print with the 60 °C
-chamber finished without the error. Details in
-[issue #1](https://github.com/switch87/wondermaker-zr-ultra-s-fixes/issues/1).
+**Fix.** `[tmc2209 stepper_z] run_current: 1.0`, as WonderMaker after-sales advised. Less
+current runs the driver and motor cooler. One ASA print with the 60 °C chamber finished without
+the error. Details in [issue #1](https://github.com/switch87/wondermaker-zr-ultra-s-fixes/issues/1).
 
 ## Findings that are not fixed here
 
