@@ -220,6 +220,7 @@ sudo systemctl restart klipper
 | 27 | [Stricter tool offset calibration](#27-stricter-tool-offset-calibration) | feature | `tool_offsets.cfg`, `printer.cfg` |
 | 28 | [Purge beside the bed](#28-purge-beside-the-bed) | feature, for HelixScreen | `led_status.cfg` |
 | 29 | [Chamber light from Fluidd and OrcaSlicer](#29-chamber-light-from-fluidd-and-orcaslicer) | feature | `case_light.cfg`, `moonraker.conf` |
+| 30 | [Z stepper current 1.0 A against ZRU-C013](#30-z-stepper-current-10-a-against-zru-c013) | bug | `printer.cfg` |
 
 The gaps are fixes of version 1 that are now part of another one:
 
@@ -757,6 +758,18 @@ tab, which shows Fluidd for this printer.
 
 Moonraker reads `moonraker.conf` only when it starts, so the installer restarts Moonraker before
 Klipper. The light can be switched during a print.
+
+### 30 Z stepper current 1.0 A against ZRU-C013
+
+**Problem.** ASA prints with the chamber at 60 °C stopped after a few layers with
+`ZRU-C013: Z-axis motor identification error`. The vendor Klipper raises it when the Z
+driver reports over-temperature, short-to-ground or a reset (`cs_actual` 0) 30 checks in a row.
+Stock 1.1.13 runs the Z motor at 1.2 A; stock 1.0.71 used 1.0 A.
+
+**Fix.** `[tmc2209 stepper_z] run_current: 1.0`, as WonderMaker after-sales advised. Less current runs the driver and
+motor cooler. One ASA print with the 60 °C
+chamber finished without the error. Details in
+[issue #1](https://github.com/switch87/wondermaker-zr-ultra-s-fixes/issues/1).
 
 ## Findings that are not fixed here
 
