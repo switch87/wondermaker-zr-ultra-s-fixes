@@ -7,6 +7,8 @@ after-sales advised lowering the Z run_current from 1.2 to 1.0, the value stock 
 with. Less current means a cooler driver and motor. Tested: an ASA print with the 60 °C chamber
 finished without ZRU-C013 (2026-12-21). See issue #1.
 
+Copyright (C) 2026 Gert Pellin, GPL-3.0
+
 Files: printer.cfg
 Apply in ~/printer_data/config:  patch -p1 < 30-z-current.patch
 

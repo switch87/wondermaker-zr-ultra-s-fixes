@@ -6,6 +6,8 @@ high up, close under the toolheads, and the print is hard to reach. Now the bed 
 A tall print still goes 50 mm further down.
 Needs patch 14 (the 50 mm drop in macros.cfg).
 
+Copyright (C) 2026 Gert Pellin, GPL-3.0
+
 Files: macros.cfg
 Apply in ~/printer_data/config:  patch -p1 < 31-end-bed-lower.patch
 

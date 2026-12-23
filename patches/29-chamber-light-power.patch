@@ -9,6 +9,8 @@ OrcaSlicer looks for, so its Light button works too. Moonraker reads moonraker.c
 start: restart Moonraker as well (install.sh does).
 Needs patch 07 (case_light.cfg).
 
+Copyright (C) 2026 Gert Pellin, GPL-3.0
+
 Files: case_light.cfg moonraker.conf
 Apply in ~/printer_data/config:  patch -p1 < 29-chamber-light-power.patch
 
