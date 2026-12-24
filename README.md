@@ -795,7 +795,9 @@ and heats the bed while no tool is near it. With a heated chamber, OrcaSlicer's 
 so the bed's heat warms the tool. The bed heats during these moves. With a heated chamber, `M191`
 before `START_PRINT` only starts its heater; the moves go on meanwhile, and the bed heats once the
 chamber is warm, so the two never heat up at full power together. Then the nozzle heats to 140 °C
-beside the bed, is wiped, and the same tool homes Z again and probes the bed. No change to T0 and back.
+beside the bed, is wiped, and the same tool probes the bed. No change to T0 and back, and Z homes
+only once, at the start: the mesh and the print share that zero, so what moves while the bed heats
+is in the mesh.
 
 Probing with any tool works because a tool's saved Z offset is what it probes higher than T0, at
 the same spot with the same sensor. The macro lowers the Z frame by that offset while probing, so

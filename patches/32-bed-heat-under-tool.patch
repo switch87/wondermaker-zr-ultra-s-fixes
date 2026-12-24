@@ -4,8 +4,8 @@ START_PRINT homed and probed with T0 and heated the bed with no tool near it, an
 M191 held everything until the chamber was warm. Now it homes, takes the print's first tool and
 brings the bed up to 2 mm below it, so the bed's heat warms the tool. M191 before START_PRINT only
 starts the chamber heater; the moves go on, and the bed heats once the chamber is warm (not both
-at full power). Then the nozzle heats beside the bed, is wiped, and the same tool homes Z and
-probes. The saved Z offset, what the tool probes higher than T0, is taken off, so the mesh is the
+at full power). Then the nozzle heats beside the bed, is wiped, and the same tool
+probes; Z homes only once. The saved Z offset, what the tool probes higher than T0, is taken off, so the mesh is the
 one T0 would measure. A failed pickup stops the print instead of probing without a nozzle.
 variable_bed_heat_z in [gcode_macro START_PRINT] is the distance; 0 restores the old start.
 Needs patches 10, 14 and 31 (same file).
@@ -16,7 +16,7 @@ Files: macros.cfg
 Apply in ~/printer_data/config:  patch -p1 < 32-bed-heat-under-tool.patch
 
 diff --git a/macros.cfg b/macros.cfg
-index a20c7c3..aef08f4 100644
+index a20c7c3..bd6b7b6 100644
 --- a/macros.cfg
 +++ b/macros.cfg
 @@ -22,7 +22,39 @@ gcode:
@@ -83,7 +83,7 @@ index a20c7c3..aef08f4 100644
      # SET_HEATER_TEMPERATURE HEATER=extruder TARGET={EXTRUDER}
  
      ;初始化mmu相关的宏
-@@ -61,11 +109,45 @@ gcode:
+@@ -61,11 +109,44 @@ gcode:
      
      BED_MESH_CLEAR                 # Unloading net beds
      {% set t = printer.save_variables.variables.box_modify_t0|int %}
@@ -109,7 +109,8 @@ index a20c7c3..aef08f4 100644
 +        {% endif %}
 +        M190 S{BED}
 +        _BED_SETTLE TARGET={BED} START={printer.heater_bed.temperature}
-+        # Heat the nozzle beside the bed, wipe it and home Z again, now warm
++        # Heat the nozzle beside the bed and wipe it. No second Z homing: the mesh and the print
++        # share this Z frame, so the mesh also takes up what moved while heating
 +        G1 Z10 F600
 +        G0 Y240 F12000
 +        G0 X-13 F12000
@@ -117,8 +118,6 @@ index a20c7c3..aef08f4 100644
 +        TEMPERATURE_WAIT SENSOR={heater} MINIMUM=137.5 MAXIMUM=142.5
 +        WIPE_NOZZLE
 +        SET_GCODE_OFFSET X=0.0 Y=0.0 Z=0.0 MOVE=1
-+        G1 X150 Y135 F12000
-+        G28 Z
 +        {% set tool_z = printer.save_variables.variables['t%d_offset' % first_tool][2]|float if first_tool > 0 else 0.0 %}
 +        _Z_FRAME DELTA={0 - tool_z}
 +    {% else %}
@@ -130,7 +129,7 @@ index a20c7c3..aef08f4 100644
      SAVE_VARIABLE VARIABLE=box_modify_t0  value=0
      M140 S{BED}
      {% if 0 < first_tool < printer.save_variables.variables.thr_number|int %}
-@@ -76,6 +158,7 @@ gcode:
+@@ -76,6 +157,7 @@ gcode:
      M190 S{BED}
      # zr-fixes: let the plate heat through before probing (temperature is read at macro start)
      _BED_SETTLE TARGET={BED} START={printer.heater_bed.temperature}
@@ -138,7 +137,7 @@ index a20c7c3..aef08f4 100644
      {% if adaptive_mesh_enable == True %}                              
          {% if adaptive_mesh == True %}
              # M118 adaptive_mesh:{adaptive_mesh}
-@@ -97,7 +180,11 @@ gcode:
+@@ -97,7 +179,11 @@ gcode:
      {% else %}
          BED_MESH_PROFILE LOAD="default"
      {% endif %}
@@ -150,7 +149,7 @@ index a20c7c3..aef08f4 100644
      M400
  
      SAVE_VARIABLE VARIABLE=box_modify_t0  value={t}
-@@ -704,10 +791,17 @@ gcode:
+@@ -704,10 +790,17 @@ gcode:
      {% else %}
          {% if 'heater_generic chamber' in printer %}
              SET_HEATER_TEMPERATURE HEATER=chamber TARGET={s}
