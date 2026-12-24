@@ -224,7 +224,7 @@ sudo systemctl restart klipper
 | 29 | [Chamber light from Fluidd and OrcaSlicer](#29-chamber-light-from-fluidd-and-orcaslicer) | feature | `case_light.cfg`, `moonraker.conf` |
 | 30 | [Z stepper current 1.0 A against ZRU-C013](#30-z-stepper-current-10-a-against-zru-c013) | bug | `printer.cfg` |
 | 31 | [Bed down to Z 200 after a print](#31-bed-down-to-z-200-after-a-print) | comfort | `macros.cfg` |
-| 32 | [First tool waits over the heating bed](#32-first-tool-waits-over-the-heating-bed) | comfort | `macros.cfg` |
+| 32 | [First tool waits over the heating bed and probes it](#32-first-tool-waits-over-the-heating-bed-and-probes-it) | speed, safety | `macros.cfg` |
 
 The gaps are fixes of version 1 that are now part of another one:
 
@@ -785,23 +785,29 @@ bottom endstop (Z 300). A tall print still goes 50 mm further down. The value is
 `variable_end_z: 200` in `[gcode_macro PRINT_END]` in `macros.cfg`; for one session:
 `SET_GCODE_VARIABLE MACRO=PRINT_END VARIABLE=end_z VALUE=250`.
 
-### 32 First tool waits over the heating bed
+### 32 First tool waits over the heating bed and probes it
 
-**Problem.** `START_PRINT` heats the bed while the tool is elsewhere, so the heat it gives off is
-lost. With a heated chamber, OrcaSlicer's `M191` before `START_PRINT` also holds everything,
-the bed included, until the chamber is warm.
+**Problem.** `START_PRINT` homes and probes with T0, also when the print starts with another tool,
+and heats the bed while no tool is near it. With a heated chamber, OrcaSlicer's `M191` before
+`START_PRINT` holds everything until the chamber is warm.
 
-**Fix.** From a cold bed, `START_PRINT` homes, takes the print's first tool and brings the bed up
-to 2 mm below it, so the bed's heat warms the tool. The bed heats during these moves, so they
-cost almost no time; with a heated chamber it starts right after them. `M191` before
-`START_PRINT` only starts the chamber heater, so bed and chamber heat together; `START_PRINT`
-waits for the chamber after the bed. Then the nozzles heat beside the bed, and T0 homes and
-probes as before, because the mesh and the tool offsets are relative to T0. That can cost an
-extra tool change.
+**Fix.** `START_PRINT` homes, takes the print's first tool and brings the bed up to 2 mm below it,
+so the bed's heat warms the tool. The bed heats during these moves. With a heated chamber, `M191`
+before `START_PRINT` only starts its heater; the moves go on meanwhile, and the bed heats once the
+chamber is warm, so the two never heat up at full power together. Then the nozzle heats to 140 °C
+beside the bed, is wiped, and the same tool homes Z again and probes the bed. No change to T0 and back.
+
+Probing with any tool works because a tool's saved Z offset is what it probes higher than T0, at
+the same spot with the same sensor. The macro lowers the Z frame by that offset while probing, so
+the mesh is the one T0 would measure. If the offsets are not right, the first layer of the first
+tool still is; calibrate them (fix 27) for the others.
+
+If the first tool isn't picked up, the print now stops with an error. The vendor's macro went on
+and probed the bed without a nozzle.
 
 The distance is `variable_bed_heat_z: 2.0` in `[gcode_macro START_PRINT]` in `macros.cfg`; 0
-restores the old order. A bed within 5 °C of its target, or a target below 40 °C, also uses the
-old order.
+restores the old start completely, with T0. Over a bed within 5 °C of its target, or with a target
+below 40 °C, the tool doesn't wait near the bed.
 
 ## Findings that are not fixed here
 
