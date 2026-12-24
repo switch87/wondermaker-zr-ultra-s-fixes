@@ -172,6 +172,7 @@ same lines:
 | 28 purge | 03, 07, 09, 11, 12 |
 | 29 chamber light power device | 07 |
 | 31 bed lower at print end | 14 |
+| 32 first tool over the heating bed | 10, 14, 31 |
 
 The files in [`config/`](config/) are the vendor files with all patches applied. Use them to
 read the result or to compare with your files. Don't copy `printer.cfg` over yours: this copy
@@ -223,6 +224,7 @@ sudo systemctl restart klipper
 | 29 | [Chamber light from Fluidd and OrcaSlicer](#29-chamber-light-from-fluidd-and-orcaslicer) | feature | `case_light.cfg`, `moonraker.conf` |
 | 30 | [Z stepper current 1.0 A against ZRU-C013](#30-z-stepper-current-10-a-against-zru-c013) | bug | `printer.cfg` |
 | 31 | [Bed down to Z 200 after a print](#31-bed-down-to-z-200-after-a-print) | comfort | `macros.cfg` |
+| 32 | [First tool waits over the heating bed](#32-first-tool-waits-over-the-heating-bed) | comfort | `macros.cfg` |
 
 The gaps are fixes of version 1 that are now part of another one:
 
@@ -782,6 +784,23 @@ toolheads, and the print is hard to reach.
 bottom endstop (Z 300). A tall print still goes 50 mm further down. The value is
 `variable_end_z: 200` in `[gcode_macro PRINT_END]` in `macros.cfg`; for one session:
 `SET_GCODE_VARIABLE MACRO=PRINT_END VARIABLE=end_z VALUE=250`.
+
+### 32 First tool waits over the heating bed
+
+**Problem.** `START_PRINT` heats the bed while the tool is elsewhere, so the heat it gives off is
+lost. With a heated chamber, OrcaSlicer's `M191` before `START_PRINT` also holds everything,
+the bed included, until the chamber is warm.
+
+**Fix.** From a cold bed, `START_PRINT` homes, takes the print's first tool and brings the bed up
+to 2 mm below it. Only then the bed heats, and its heat warms the tool. `M191` before
+`START_PRINT` only starts the chamber heater, so bed and chamber heat together; `START_PRINT`
+waits for the chamber after the bed. Then the nozzles heat beside the bed, and T0 homes and
+probes as before, because the mesh and the tool offsets are relative to T0. That can cost an
+extra tool change, and the bed starts heating a little later.
+
+The distance is `variable_bed_heat_z: 2.0` in `[gcode_macro START_PRINT]` in `macros.cfg`; 0
+restores the old order. A bed within 5 °C of its target, or a target below 40 °C, also uses the
+old order.
 
 ## Findings that are not fixed here
 
