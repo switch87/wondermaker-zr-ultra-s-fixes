@@ -792,11 +792,12 @@ lost. With a heated chamber, OrcaSlicer's `M191` before `START_PRINT` also holds
 the bed included, until the chamber is warm.
 
 **Fix.** From a cold bed, `START_PRINT` homes, takes the print's first tool and brings the bed up
-to 2 mm below it. Only then the bed heats, and its heat warms the tool. `M191` before
+to 2 mm below it, so the bed's heat warms the tool. The bed heats during these moves, so they
+cost almost no time; with a heated chamber it starts right after them. `M191` before
 `START_PRINT` only starts the chamber heater, so bed and chamber heat together; `START_PRINT`
 waits for the chamber after the bed. Then the nozzles heat beside the bed, and T0 homes and
 probes as before, because the mesh and the tool offsets are relative to T0. That can cost an
-extra tool change, and the bed starts heating a little later.
+extra tool change.
 
 The distance is `variable_bed_heat_z: 2.0` in `[gcode_macro START_PRINT]` in `macros.cfg`; 0
 restores the old order. A bed within 5 °C of its target, or a target below 40 °C, also uses the

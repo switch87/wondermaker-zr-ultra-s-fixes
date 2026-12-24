@@ -1,8 +1,9 @@
 START_PRINT: the first tool waits just above the bed while the bed and chamber heat
 
 START_PRINT heated the bed first, with the tool elsewhere, and OrcaSlicer's M191 held everything
-until the chamber was warm. Now a print from a cold bed homes, takes the print's first tool,
-brings the bed up to 2 mm below it and only then heats the bed, so the bed's heat warms the tool.
+until the chamber was warm. Now a print from a cold bed homes, takes the print's first tool
+and brings the bed up to 2 mm below it, so the bed's heat warms the tool. Without a chamber to
+wait for, the bed heats during these moves; with one, right after them.
 M191 before START_PRINT only starts the chamber heater; START_PRINT waits for the chamber after
 the bed. Then the nozzles heat beside the bed and T0 homes and probes as before.
 variable_bed_heat_z in [gcode_macro START_PRINT] is the distance; 0 restores the old order.
@@ -15,14 +16,14 @@ Files: macros.cfg
 Apply in ~/printer_data/config:  patch -p1 < 32-bed-heat-under-tool.patch
 
 diff --git a/macros.cfg b/macros.cfg
-index a20c7c3..eccb9a5 100644
+index a20c7c3..79a463d 100644
 --- a/macros.cfg
 +++ b/macros.cfg
 @@ -22,7 +22,35 @@ gcode:
      {% endif %}
  
  
-+# zr-fixes: brings the bed up to the print's first tool, before the bed heats (fix 32). Does
++# zr-fixes: brings the bed up to the print's first tool, to warm it (fix 32). Does
 +# nothing after a failed pickup.
 +[gcode_macro _BED_TO_TOOL]
 +gcode:
@@ -47,14 +48,14 @@ index a20c7c3..eccb9a5 100644
 +
  [gcode_macro START_PRINT] #开始打印宏
 +# zr-fixes: the print's first tool waits this far above the bed while the bed heats, so the
-+# bed's heat warms it (fix 32). 0 turns it off: the bed then heats from the start.
++# bed's heat warms it (fix 32). 0 turns it off.
 +variable_bed_heat_z: 2.0
 +# zr-fixes: chamber target M191 left for START_PRINT to wait for (fix 32)
 +variable_chamber_wait: 0
  variable_adaptive_mesh: False
  variable_adaptive_mesh_enable:True
  variable_print_body_ready: False
-@@ -50,7 +78,22 @@ gcode:
+@@ -50,7 +78,23 @@ gcode:
      SET_GCODE_VARIABLE MACRO=START_PRINT VARIABLE=adaptive_mesh VALUE=0
      SET_VELOCITY_LIMIT VELOCITY={printer.configfile.settings.printer.max_velocity}
      SET_VELOCITY_LIMIT ACCEL={printer.configfile.settings.printer.max_accel}
@@ -71,20 +72,21 @@ index a20c7c3..eccb9a5 100644
 +            _CHAMBER_WAIT TARGET={chamber}
 +        {% endif %}
 +    {% endif %}
-+    {% if not warm_tool %}
++    # zr-fixes: with a chamber to wait for, the bed heats only once the tool is over it
++    {% if not warm_tool or chamber == 0 %}
      SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET={BED}
 +    {% endif %}
      # SET_HEATER_TEMPERATURE HEATER=extruder TARGET={EXTRUDER}
  
      ;初始化mmu相关的宏
-@@ -65,7 +108,30 @@ gcode:
+@@ -65,7 +109,30 @@ gcode:
      # pickup after the mesh doesn't wait a full heat-up. Physical tool through the slot
      # mapping; not when it is T0 itself (T0 probes at 140 C). Only to a standby 140 C
      # (it sits 3-6 min in the dock); the M109 after the pickup heats it the rest of the way.
 -    {% set first_tool = printer.save_variables.variables['box_modify_t%d' % INITIAL_TOOL]|default(INITIAL_TOOL)|int %}
 +    {% if warm_tool %}
 +        # zr-fixes: home (Z against the bottom endstop, so any tool will do), take the first
-+        # tool, bed up to it, and only then heat the bed. Z before the pickup: its tool offset
++        # tool and bring the bed up to it. Z before the pickup: its tool offset
 +        # moves Z. Then the nozzles heat beside the bed, and T0 homes and probes as usual.
 +        G28 X Y
 +        G90
@@ -109,7 +111,7 @@ index a20c7c3..eccb9a5 100644
      SAVE_VARIABLE VARIABLE=box_modify_t0  value=0
      M140 S{BED}
      {% if 0 < first_tool < printer.save_variables.variables.thr_number|int %}
-@@ -75,7 +141,9 @@ gcode:
+@@ -75,7 +142,9 @@ gcode:
      G28 
      M190 S{BED}
      # zr-fixes: let the plate heat through before probing (temperature is read at macro start)
@@ -119,7 +121,7 @@ index a20c7c3..eccb9a5 100644
      {% if adaptive_mesh_enable == True %}                              
          {% if adaptive_mesh == True %}
              # M118 adaptive_mesh:{adaptive_mesh}
-@@ -704,10 +772,17 @@ gcode:
+@@ -704,10 +773,17 @@ gcode:
      {% else %}
          {% if 'heater_generic chamber' in printer %}
              SET_HEATER_TEMPERATURE HEATER=chamber TARGET={s}
